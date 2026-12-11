@@ -302,9 +302,12 @@ const XmlElement* XmlDocument::elementAt(const std::vector<int>& path) const {
 // A newly written attribute is inserted after the last existing attribute that
 // belongs earlier in this list, so FlipX / RotationSkew / margins do not get
 // appended after ctype.
+// The eye writes Visible just before ActionTag. The visibility checkbox writes
+// VisibleForFrame just after ActionTag and before Alpha:
+//   Name CanEdit Visible ActionTag VisibleForFrame Alpha Tag
 int studioAttrRank(const std::string& name) {
     static const char* const kOrder[] = {
-        "Name", "CanEdit", "ActionTag", "Visible", "Alpha", "VisibleForFrame",
+        "Name", "CanEdit", "Visible", "ActionTag", "VisibleForFrame", "Alpha",
         "CallBackType", "CallBackName", "UserData", "FrameEvent",
         "Tag", "RotationSkewX", "RotationSkewY", "IconVisible",
         "PositionPercentXEnabled", "PositionPercentYEnabled",

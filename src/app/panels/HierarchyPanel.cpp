@@ -386,7 +386,7 @@ HierarchyPanel::HierarchyPanel(QWidget* parent) : QWidget(parent) {
                 if (!node) return;
 
                 if (column == 1 && !node->isSceneRoot) {
-                    const bool shown = node->visible && node->visibleForFrame;
+                    const bool shown = node->visible;
                     if (doc_->session().setNodeShown(path, !shown, "Toggle Visibility")) {
                         updatingUi_ = true;
                         item->setIcon(1, makeEyeIcon(!shown));
@@ -764,7 +764,7 @@ void HierarchyPanel::populateItemRecursive(QTreeWidgetItem* parentItem,
     // toggles are meaningless.
     item->setFlags(item->flags() | Qt::ItemIsEditable);
     if (!node.isSceneRoot) {
-        const bool shown = node.visible && node.visibleForFrame;
+        const bool shown = node.visible;
         item->setIcon(1, makeEyeIcon(shown));
         item->setToolTip(1, QStringLiteral("显隐开关 (Visible)"));
 

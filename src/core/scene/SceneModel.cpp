@@ -922,8 +922,6 @@ bool CsdEditorSession::setNodeShown(const std::vector<int>& scenePath,
     } else {
         ops.push_back({"", "Visible", "", true});
     }
-    // Node-level VisibleForFrame is not part of a Cocos Studio CSD.
-    ops.push_back({"", "VisibleForFrame", "", true});
     return applyNodeOps(scenePath, ops, label.empty() ? "Toggle Visibility" : label, mergeKey);
 }
 
@@ -940,7 +938,6 @@ bool CsdEditorSession::setNodesShown(const std::vector<std::vector<int>>& sceneP
         } else {
             ops.push_back({"", "Visible", "", true});
         }
-        ops.push_back({"", "VisibleForFrame", "", true});
         batch.push_back(NodeOpsSpec{path, std::move(ops)});
     }
     return applyBatchNodeOps(batch, label.empty() ? "Toggle Visibility" : label, mergeKey);

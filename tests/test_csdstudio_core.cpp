@@ -528,18 +528,23 @@ void testEditorVisibleAttribute() {
     assert(session.redo());
     assert(session.xmlDocument().source() == original);
 
-    // The eye and the property checkbox go through setNodeShown. Hiding writes
-    // Visible="False"; showing removes it. A leftover VisibleForFrame attribute
-    // is deleted because Cocos Studio does not store one on the node.
+    // The hierarchy eye only writes Visible. Closing it does not touch
+    // VisibleForFrame, and the attribute sits before ActionTag.
     assert(session.setNodeShown({0}, false));
     assert(!session.nodeAt({0})->visible);
-    assert(session.xmlDocument().source().find("Visible=\"False\"") != std::string::npos);
-    assert(session.xmlDocument().source().find("VisibleForFrame") == std::string::npos);
-    assert(session.setNodeAttr({0}, "VisibleForFrame", "False"));
-    assert(session.xmlDocument().source().find("VisibleForFrame=\"False\"") != std::string::npos);
+    assert(session.nodeAt({0})->visibleForFrame);
+    {
+        const std::string& src = session.xmlDocument().source();
+        const auto name = src.find("Name=\"Sprite\"");
+        const auto visible = src.find("Visible=\"False\"");
+        const auto action = src.find("ActionTag=\"1\"");
+        const auto tag = src.find("Tag=\"2\"");
+        assert(name != std::string::npos && visible != std::string::npos);
+        assert(name < visible && visible < action && action < tag);
+        assert(src.find("VisibleForFrame") == std::string::npos);
+    }
     assert(session.setNodeShown({0}, true));
     assert(session.nodeAt({0})->visible);
-    assert(session.nodeAt({0})->visibleForFrame);
     assert(session.xmlDocument().source() == original);
 }
 
@@ -569,7 +574,17 @@ void testVisibleForFrameOmitsDefaultTrue() {
 
     assert(session.setNodeAttr({0}, "VisibleForFrame", "False", "Toggle Visibility"));
     assert(!session.nodeAt({0})->visibleForFrame);
-    assert(session.xmlDocument().source().find("VisibleForFrame=\"False\"") != std::string::npos);
+    assert(session.nodeAt({0})->visible);
+    {
+        // VisibleForFrame is inserted after ActionTag and before Tag.
+        const std::string& src = session.xmlDocument().source();
+        const auto action = src.find("ActionTag=\"1\"");
+        const auto frame = src.find("VisibleForFrame=\"False\"");
+        const auto tag = src.find("Tag=\"2\"");
+        assert(action != std::string::npos && frame != std::string::npos && tag != std::string::npos);
+        assert(action < frame && frame < tag);
+        assert(src.find("Visible=") == std::string::npos);
+    }
 
     // Showing the node again matches Cocos Studio: the attribute is removed,
     // not rewritten as VisibleForFrame="True".
@@ -587,6 +602,72 @@ void testVisibleForFrameOmitsDefaultTrue() {
     // Setting the default on a node that is already shown does not touch the file.
     assert(!session.setNodeAttr({0}, "VisibleForFrame", "True", "Toggle Visibility"));
     assert(session.xmlDocument().source() == original);
+}
+
+void testVisibilityAttributeOrder() {
+    const char* fixture = R"(<GameFile>
+  <PropertyGroup Name="vis" Type="Node" ID="8c387929-3fb5-4605-8805-20d9918513e5" Version="3.10.0.0" />
+  <Content ctype="GameProjectContent">
+    <Content>
+      <ObjectData Name="Node" Tag="1" ctype="GameNodeObjectData">
+        <Size X="0.0000" Y="0.0000" />
+        <Children>
+          <AbstractNodeData Name="Sprite" CanEdit="False" ActionTag="1" Alpha="128" Tag="2" ctype="SpriteObjectData">
+            <Size X="10.0000" Y="10.0000" />
+          </AbstractNodeData>
+        </Children>
+      </ObjectData>
+    </Content>
+  </Content>
+</GameFile>)";
+
+    CsdEditorSession session;
+    assert(session.loadFromString(fixture));
+    assert(session.setNodeShown({0}, false));
+    assert(session.setNodeAttr({0}, "VisibleForFrame", "False", "Toggle Visibility"));
+    const std::string src = session.xmlDocument().source();
+    const auto name = src.find("Name=\"Sprite\"");
+    const auto canEdit = src.find("CanEdit=\"False\"");
+    const auto visible = src.find("Visible=\"False\"");
+    const auto action = src.find("ActionTag=\"1\"");
+    const auto frame = src.find("VisibleForFrame=\"False\"");
+    const auto alpha = src.find("Alpha=\"128\"");
+    const auto tag = src.find("Tag=\"2\"");
+    assert(name < canEdit && canEdit < visible && visible < action);
+    assert(action < frame && frame < alpha && alpha < tag);
+
+    // An attribute already sitting after ctype is moved back when rewritten.
+    const char* misplaced = R"(<GameFile>
+  <PropertyGroup Name="vis" Type="Node" ID="8c387929-3fb5-4605-8805-20d9918513e5" Version="3.10.0.0" />
+  <Content ctype="GameProjectContent">
+    <Content>
+      <ObjectData Name="Node" Tag="1" ctype="GameNodeObjectData">
+        <Size X="0.0000" Y="0.0000" />
+        <Children>
+          <AbstractNodeData Name="Sprite" CanEdit="False" ActionTag="1" Alpha="128" Tag="2" VisibleForFrame="False" ctype="SpriteObjectData" Visible="False">
+            <Size X="10.0000" Y="10.0000" />
+          </AbstractNodeData>
+        </Children>
+      </ObjectData>
+    </Content>
+  </Content>
+</GameFile>)";
+    CsdEditorSession moved;
+    assert(moved.loadFromString(misplaced));
+    assert(moved.setNodeAttr({0}, "Visible", "False", "Toggle Visibility"));
+    assert(moved.setNodeAttr({0}, "VisibleForFrame", "False", "Toggle Visibility"));
+    const std::string fixed = moved.xmlDocument().source();
+    const auto fixedName = fixed.find("Name=\"Sprite\"");
+    const auto fixedCanEdit = fixed.find("CanEdit=\"False\"");
+    const auto fixedVisible = fixed.find("Visible=\"False\"");
+    const auto fixedAction = fixed.find("ActionTag=\"1\"");
+    const auto fixedFrame = fixed.find("VisibleForFrame=\"False\"");
+    const auto fixedAlpha = fixed.find("Alpha=\"128\"");
+    const auto fixedTag = fixed.find("Tag=\"2\"");
+    const auto fixedCtype = fixed.find("ctype=\"SpriteObjectData\"");
+    assert(fixedName < fixedCanEdit && fixedCanEdit < fixedVisible && fixedVisible < fixedAction);
+    assert(fixedAction < fixedFrame && fixedFrame < fixedAlpha && fixedAlpha < fixedTag);
+    assert(fixedTag < fixedCtype);
 }
 
 void testTextAtlasAndCustomClassParsing() {
@@ -2260,6 +2341,7 @@ int main() {
     run("testBatchExportAndCheck", testBatchExportAndCheck);
     run("testEditorVisibleAttribute", testEditorVisibleAttribute);
     run("testVisibleForFrameOmitsDefaultTrue", testVisibleForFrameOmitsDefaultTrue);
+    run("testVisibilityAttributeOrder", testVisibilityAttributeOrder);
     run("testTextAtlasAndCustomClassParsing", testTextAtlasAndCustomClassParsing);
     run("testClipboardPasteAcrossDocuments", testClipboardPasteAcrossDocuments);
     run("testContainerScrollProperties", testContainerScrollProperties);

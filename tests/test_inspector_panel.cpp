@@ -237,6 +237,25 @@ static void testExtendedWidgetInspectors(const core::WorkspacePaths& paths) {
     shY->setValue(-4.0);
     assert(std::fabs(doc.selectedNode()->shadowOffset.x - 6.5f) < 0.001f);
     assert(std::fabs(doc.selectedNode()->shadowOffset.y + 4.0f) < 0.001f);
+
+    // 可见性 writes VisibleForFrame and leaves the hierarchy eye's Visible alone.
+    auto* chkVis = panel.findChild<QCheckBox*>(QStringLiteral("chk_visible"));
+    assert(chkVis && chkVis->isChecked());
+    chkVis->setChecked(false);
+    assert(doc.selectedNode()->visibleForFrame == false);
+    assert(doc.selectedNode()->visible);
+    const std::string hidden = doc.session().xmlDocument().source();
+    const auto action = hidden.find("ActionTag=\"14\"");
+    const auto frame = hidden.find("VisibleForFrame=\"False\"");
+    const auto font = hidden.find("FontSize=\"20\"");
+    assert(action != std::string::npos && frame != std::string::npos && font != std::string::npos);
+    assert(action < frame && frame < font);
+    assert(hidden.find("Visible=") == std::string::npos);
+    chkVis = panel.findChild<QCheckBox*>(QStringLiteral("chk_visible"));
+    assert(chkVis && !chkVis->isChecked());
+    chkVis->setChecked(true);
+    assert(doc.selectedNode()->visibleForFrame);
+    assert(doc.session().xmlDocument().source().find("VisibleForFrame") == std::string::npos);
 }
 
 static QByteArray atlasPlist(const QString& frameKey) {

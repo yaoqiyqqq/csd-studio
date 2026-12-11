@@ -360,9 +360,6 @@ public:
                      const std::string& label = "",
                      const std::string& mergeKey = "");
 
-    // Editor visibility. Hidden controls are stored as Visible="False".
-    // Cocos Studio does not write a VisibleForFrame attribute on the node, so
-    // showing a control removes both Visible and any leftover VisibleForFrame.
     // TouchEnable is stored differently per control.
     // ImageView defaults off and omits the attribute; checking writes TouchEnable="True".
     // Text, TextAtlas, TextBMFont and LoadingBar default off:
@@ -371,6 +368,8 @@ public:
     // ScrollView default on: on writes TouchEnable="True", off removes it.
     bool setNodeTouchEnabled(const std::vector<int>& scenePath, bool enabled);
 
+    // Hierarchy eye. A closed eye is Visible="False"; the open eye omits Visible.
+    // This does not touch VisibleForFrame, which is the property-panel checkbox.
     bool setNodeShown(const std::vector<int>& scenePath,
                       bool shown,
                       const std::string& label = "",

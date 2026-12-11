@@ -802,9 +802,13 @@ void InspectorPanel::rebuildForm(const csdstudio::core::SceneNode& node) {
         flagsLayout->setContentsMargins(0, 0, 0, 0);
         flagsLayout->setSpacing(10);
         auto* visCheck = new QCheckBox(QStringLiteral("可见"), flagsRow);
-        visCheck->setChecked(node.visible && node.visibleForFrame);
+        visCheck->setObjectName(QStringLiteral("chk_batch_visible"));
+        visCheck->setChecked(node.visibleForFrame);
         connect(visCheck, &QCheckBox::toggled, this, [this, selection](bool value) {
-            if (doc_ && doc_->session().setNodesShown(selection, value, "Toggle Visible", "batch-vis")) {
+            if (doc_ && doc_->session().setNodesAttr(
+                           selection, "VisibleForFrame",
+                           csdstudio::core::CsdEditorSession::formatBool(value),
+                           "Toggle Visible", "batch-vis")) {
                 emit propertyEdited();
             }
         });
@@ -849,9 +853,13 @@ void InspectorPanel::rebuildForm(const csdstudio::core::SceneNode& node) {
 
     if (!node.isSceneRoot) {
         auto* chkVis = new QCheckBox(QStringLiteral("显示"), genBox);
-        chkVis->setChecked(node.visible && node.visibleForFrame);
+        chkVis->setObjectName(QStringLiteral("chk_visible"));
+        chkVis->setChecked(node.visibleForFrame);
         connect(chkVis, &QCheckBox::toggled, this, [this, path](bool checked) {
-            if (doc_ && doc_->session().setNodeShown(path, checked, "Toggle Visible")) {
+            if (doc_ && doc_->session().setNodeAttr(
+                    path, "VisibleForFrame",
+                    csdstudio::core::CsdEditorSession::formatBool(checked),
+                    "Toggle Visible")) {
                 emit propertyEdited();
             }
         });
